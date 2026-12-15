@@ -111,7 +111,8 @@ async function refresh(quiet=false){
  const request=async()=>{
  for(let n=0;n<2;n++){
   try{
-   const x=await load(url+(n?'&_='+Date.now():''))
+   const alternate=url.replace('web.ifzq.gtimg.cn/','proxy.finance.qq.com/ifzqgtimg/')
+   const x=await load((mode==='time'||mode==='five')?(n?alternate:url):(n?url:alternate))
    if(!x.data?.[code])throw Error()
    return x
   }catch(e){
