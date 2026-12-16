@@ -59,14 +59,19 @@ html:has(#detail[open]){overflow:hidden}
  #plot{min-height:270px}
 }
 @media(max-width:360px){#sync{font-size:10px}#detail #tools #mobileBack{padding:4px 9px}}
+#rows,#rows *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#rows.moving tr{transition:transform .14s ease;position:relative}
+#rows.moving .picked{z-index:3;transition:none;background:#213d57;box-shadow:inset 3px 0 #93ceff,inset 0 0 0 1px #618fb5;cursor:grabbing}
+#reorderStatus:not(:empty){position:fixed;z-index:20;bottom:calc(26px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 16px;border-radius:20px;background:#c0e4ff;color:#10293e;font-size:13px;pointer-events:none}
+#sortHint{font-weight:400;display:block;font-size:11px}
 </style>
 <header><h1><em>▥　观澜</em>　A 股看盘 <small class="badge">K 线测试</small></h1><section><small id="status"></small><button id="refresh">刷新</button><button id="edit" class="primary">管理自选</button></section></header>
 <div id="indices" class="grid"></div><div class="grid metrics" id="metrics"></div>
 <main><aside><section><h2>指数分时</h2><small id="ct"></small></section><div id="chart"></div><hr><section><h2>指数强弱</h2><small>当日涨幅差 · 百分点</small></section><div id="insights"></div><hr><small>指数强弱为当日涨跌幅之差。跨境基金还可能受到时差、汇率与折溢价影响。</small></aside>
-<aside><section><h2>我的自选 <small>点名称看图</small></h2><small id="summary"></small><button id="sort">按涨幅排序</button></section><div class="scroll"><table><thead><tr><th>分组 / 标的</th><th>现价</th><th>涨跌幅</th><th>量 / 昨同期</th><th>日内低点 · 现价 · 高点</th><th>距高点回落</th></tr></thead><tbody id="rows"></tbody></table></div><small style="display:block;margin-top:7px">量 / 昨同期　100% 为持平，120% 为放量 20%。点按查看手数与昨日全天占比。</small><small id="note"></small></aside></main>
+<aside><section><h2>我的自选 <small id="sortHint">轻点看图 · 长按拖动</small></h2><small id="summary"></small><button id="sort">按涨幅排序</button></section><div class="scroll"><table><thead><tr><th>分组 / 标的</th><th>现价</th><th>涨跌幅</th><th>量 / 昨同期</th><th>日内低点 · 现价 · 高点</th><th>距高点回落</th></tr></thead><tbody id="rows"></tbody></table></div><small style="display:block;margin-top:7px">量 / 昨同期　100% 为持平，120% 为放量 20%。点按查看手数与昨日全天占比。</small><small id="note"></small></aside></main>
 <footer><details><summary>数据来源与计算口径　·　公开行情可能延迟，交易前请核对券商报价</summary>
 腾讯财经提供报价和分时。沪深合计采用上证指数与深证成指行情的量额字段，不含北交所。同期比较取两市今天与上一交易日均有数据的最近一分钟。分时按昨收归一化，午休折叠。<br>涨跌家数汇总东方财富上证、深成、北证50行情中的市场涨跌统计，按三地最早更新时间标注，非严格剔除 B 股口径。红色向上为上涨，绿色向下为下跌。<br>东财指东方财富。东财三地数据不全或延迟时，腾讯分时统计只计沪深两市，不含北交所，卡片同步更名。资金优先取沪深合计分时，另可汇总沪深两市快照，收盘后可回退到当日日线。缓存只显示与上证报价同一交易日的上次数据。<br>东方财富沪深主力净流入为超大单和大单的净额估算，不代表市场新增资金。持仓量 / 昨同期为今日累计成交手数除以上一交易日同一分钟累计成交手数，100% 表示持平。点按百分比可查看手数和占昨日全天的比例。蓝点表示现价在日内最低价和最高价之间的位置。距高点回落按（当日最高价 − 现价）÷ 当日最高价计算，数值越大，回落越多。持仓统计不含未配置或无报价的标的，不代表账户收益。<br>自选代码保存在当前浏览器，浏览器直接请求腾讯财经及东方财富，个股和 ETF 代码用于查询腾讯行情。报价每 5 秒查询，量能对比、涨跌家数和资金每 30 秒查询，分时图每 60 秒查询。关闭页面即停止刷新。</details></footer>
-<dialog id="dlg"><form id="form"><h2>管理自选</h2><p class="dim">粘贴沪深股票或 ETF 的六位代码，用空格分隔，最多 20 个。也可以导入纯文本文件。</p><textarea rows="5" id="symbols" style="width:100%;font:16px/1.6 monospace;background:#0b1017;color:white;padding:12px"></textarea><input type="file" accept=".txt,text/plain" id="file" style="width:100%;margin:10px 0"><p class="dim">自选保存在本机和网址的 # 后，分享完整网址也会分享列表。保存后，网站会将代码转发至腾讯财经以获取行情。清空并保存可取消自选。</p><section><button type="button" id="cancel">取消</button><button class="primary">保存并更新</button></section></form></dialog>
+<div id="reorderStatus" role="status" aria-live="polite"></div><dialog id="dlg"><form id="form"><h2>管理自选</h2><p class="dim">粘贴沪深股票或 ETF 的六位代码，用空格分隔，最多 20 个。也可以导入纯文本文件。</p><textarea rows="5" id="symbols" style="width:100%;font:16px/1.6 monospace;background:#0b1017;color:white;padding:12px"></textarea><input type="file" accept=".txt,text/plain" id="file" style="width:100%;margin:10px 0"><p class="dim">自选保存在本机和网址的 # 后，分享完整网址也会分享列表。保存后，网站会将代码转发至腾讯财经以获取行情。清空并保存可取消自选。</p><section><button type="button" id="cancel">取消</button><button class="primary">保存并更新</button></section></form></dialog>
 <dialog id="detail" aria-labelledby="stockName">
 <div class="top"><button id="back">‹ 返回</button><div><b id="stockName"></b><small id="counter"></small></div><button id="prev" aria-label="上一只">‹</button><button id="next" aria-label="下一只">›</button></div>
 <div id="snapshot"></div>
@@ -252,12 +257,114 @@ const $=id=>document.getElementById(id), idx='sh000001 sz399001 sz399006 sh00068
 function valid(a){return Array.isArray(a)&&a.length<=20&&a.every(k=>typeof k==='string'&&/^(sh[56]|sz[013])\d{5}$/.test(k))}
 let data={},codes=[],sorted=0,busy=new Set(),state='正在查询行情…'
 try{let a=JSON.parse(localStorage.guanlanBetaList);if(valid(a))codes=a}catch{}
+let drag=null,noticeTimer,ignoreClick=0
+const rowsBox=$('rows')
+function saveList(){
+ let stored=false
+ try{localStorage.guanlanBetaList=JSON.stringify(codes);stored=true}catch{}
+ try{history.replaceState(null,'',location.pathname+location.search+(codes.length?'#'+codes.map(k=>k.slice(2)).join(','):''))}catch{}
+ return stored
+}
+function toast(message){
+ clearTimeout(noticeTimer)
+ $('reorderStatus').textContent=message
+ noticeTimer=setTimeout(()=>$('reorderStatus').textContent='',1800)
+}
+function beginDrag(e,point,touch){
+ if(drag||sorted||codes.length<2||e.target.closest('.vol'))return
+ const row=e.target.closest('tr[data-code]')
+ if(!row)return
+ const items=Array.from(rowsBox.rows),from=items.indexOf(row)
+ const d=drag={row,items,from,to:from,touch,x:point.clientX,y:point.clientY,start:point.clientY}
+ d.timer=setTimeout(()=>{
+  if(d!==drag||sorted||!row.isConnected)return endDrag(false)
+  d.active=true
+  d.scroll=window.scrollY
+  d.box=items.map(r=>r.getBoundingClientRect())
+  rowsBox.classList.add('moving')
+  row.classList.add('picked')
+  $('sort').disabled=true
+  d.frame=requestAnimationFrame(moveFrame)
+ },420)
+}
+function moveFrame(){
+ const d=drag
+ if(!d?.active)return
+ const edge=65,h=window.innerHeight
+ const speed=d.y<edge?-Math.ceil((edge-d.y)/5):d.y>h-edge?Math.ceil((d.y-h+edge)/5):0
+ if(speed&&Math.abs(d.y-d.start)>5)window.scrollBy(0,Math.max(-14,Math.min(14,speed)))
+ const box=d.box[d.from],delta=d.y-d.start+window.scrollY-d.scroll
+ const center=box.top+box.height/2+delta
+ let to=d.from
+ for(let i=0;i<d.box.length;i++){
+  if(i<d.from&&center<d.box[i].bottom)to=Math.min(to,i)
+  if(i>d.from&&center>=d.box[i].top)to=i
+ }
+ d.to=to
+ d.items.forEach((row,i)=>{
+  const y=i===d.from?Math.max(d.box[0].top-box.top,Math.min(delta,d.box.at(-1).bottom-box.bottom)):
+    i>d.from&&i<=to?-box.height:i<d.from&&i>=to?box.height:0
+  row.style.transform='translateY('+y+'px)'
+ })
+ d.frame=requestAnimationFrame(moveFrame)
+}
+function endDrag(commit){
+ const d=drag
+ if(!d)return
+ clearTimeout(d.timer)
+ drag=null
+ if(!d.active)return
+ cancelAnimationFrame(d.frame)
+ ignoreClick=Date.now()+450
+ rowsBox.classList.remove('moving')
+ $('sort').disabled=false
+ if(commit&&!sorted&&d.to!==d.from&&codes[d.from]===d.row.dataset.code){
+  codes.splice(d.to,0,codes.splice(d.from,1)[0])
+  toast(saveList()?'已保存顺序 · 第 '+(d.to+1)+' 位':'已调整，本机存储不可用')
+ }
+ render()
+}
+function moveDrag(p){
+ if(!drag)return
+ if(!drag.active&&Math.hypot(p.clientX-drag.x,p.clientY-drag.start)>9)return endDrag(false)
+ drag.y=p.clientY
+}
+rowsBox.addEventListener('touchstart',e=>{
+ if(e.touches.length!==1)return endDrag(false)
+ beginDrag(e,e.touches[0],true)
+},{passive:true})
+rowsBox.addEventListener('touchmove',e=>{
+ if(!drag?.touch)return
+ if(e.touches.length!==1)return endDrag(false)
+ if(drag.active&&e.cancelable)e.preventDefault()
+ moveDrag(e.touches[0])
+},{passive:false})
+rowsBox.addEventListener('touchend',e=>{
+ if(!drag?.touch)return
+ if(drag.active&&e.cancelable)e.preventDefault()
+ endDrag(true)
+},{passive:false})
+rowsBox.addEventListener('touchcancel',()=>endDrag(false))
+rowsBox.addEventListener('mousedown',e=>{if(e.button===0&&!e.sourceCapabilities?.firesTouchEvents)beginDrag(e,e,false)})
+window.addEventListener('mousemove',e=>{if(drag&&!drag.touch)moveDrag(e)})
+window.addEventListener('mouseup',()=>{if(drag&&!drag.touch)endDrag(true)})
+rowsBox.addEventListener('contextmenu',e=>{if(!sorted&&e.target.closest('tr[data-code]'))e.preventDefault()})
+rowsBox.addEventListener('click',e=>{if(Date.now()<ignoreClick){e.stopImmediatePropagation();e.preventDefault()}},true)
+window.addEventListener('keydown',e=>{if(e.key==='Escape')endDrag(false)})
+window.addEventListener('blur',()=>endDrag(false))
+window.addEventListener('orientationchange',()=>endDrag(false))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endDrag(false)})
+
 function applyLink(){
  let items=location.hash.slice(1).split(',').map(k=>(/^[56]/.test(k)?'sh':'sz')+k)
- if(valid(items)){codes=[...new Set(items)];try{localStorage.guanlanBetaList=JSON.stringify(codes)}catch{}}
+ if(valid(items)){
+  const incoming=[...new Set(items)]
+  if(codes.length!==incoming.length||!incoming.every(x=>codes.includes(x)))codes=incoming
+  saveList()
+ }
 }
 applyLink()
-window.addEventListener('hashchange',()=>{applyLink();render();update()})
+window.addEventListener('hashchange',()=>{endDrag(false);applyLink();render();update()})
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),num=(v,n=2)=>v==null?'—':v.toFixed(n),signed=(v,u='%')=>v==null?'—':'<b class="'+(v>0?'pos':v<0?'neg':'')+'">'+(v>0?'+':'')+num(v)+u+'</b>',date=s=>s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8),tm=s=>s.slice(0,2)+':'+s.slice(2,4)
 function render(){
 if(!data.q){$('status').textContent=state;return}
@@ -293,7 +400,8 @@ function range(v){
 }
 if(sorted===2)list.sort((x,y)=>(range(get(y[2]))?.drop??-1)-(range(get(x[2]))?.drop??-1))
 if(sorted===1)list.sort((x,y)=>(get(y[2])?.[2]??-999)-(get(x[2])?.[2]??-999))
-$('rows').innerHTML=list.map(([g,n,k])=>{let v=get(k),z=range(v);return '<tr data-code="'+k+'"><td><span class="tag">'+g+'</span>'+'<button class="symbol">'+esc(n)+'</button><small>'+(k?k.slice(2):'待填')+'</small></td><td>'+(v?.[1]||'—')+'</td><td>'+signed(v?.[2])+'</td><td>'+volumeCell(k)+'</td><td class="range">'+(z?.bar||'—')+'</td><td>'+(z?num(z.drop)+'%':'—')+'</td></tr>'}).join('')
+$('sortHint').textContent=sorted?'轻点看图':'轻点看图 · 长按拖动'
+if(!drag)$('rows').innerHTML=list.map(([g,n,k])=>{let v=get(k),z=range(v);return '<tr data-code="'+k+'"><td><span class="tag">'+g+'</span>'+'<button class="symbol">'+esc(n)+'</button><small>'+(k?k.slice(2):'待填')+'</small></td><td>'+(v?.[1]||'—')+'</td><td>'+signed(v?.[2])+'</td><td>'+volumeCell(k)+'</td><td class="range">'+(z?.bar||'—')+'</td><td>'+(z?num(z.drop)+'%':'—')+'</td></tr>'}).join('')
 $('note').textContent=codes.length?'':'点「管理自选」粘贴代码或导入文本文件。'
 $('insights').innerHTML=[['科创50 − 创业板指',3,2],['创业板指 − 上证指数',2,0],['中证银行 − 上证指数',6,0]].map(([n,i,j])=>'<div class="line">'+n+signed(diff(r(i),r(j)),'')+'</div>').join('')
 }
@@ -332,7 +440,7 @@ x={q}
 function update(){Object.keys(intervals).forEach(refreshGroup)}
 $('rows').onclick=e=>{let v=e.target.closest('.vol');if(v)alert(v.title)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()})
-$('sort').onclick=()=>{sorted=(sorted+1)%3;$('sort').textContent=['按涨幅排序','按回落排序','恢复分组'][sorted];render()}
+$('sort').onclick=()=>{sorted=(sorted+1)%3;$('sort').textContent=['按涨幅排序','按回落排序','默认排序'][sorted];render()}
 
 $('edit').onclick=()=>{$('symbols').value=codes.map(k=>k.slice(2)).join(' ');$('dlg').showModal()}
 $('cancel').onclick=()=>$('dlg').close()
@@ -341,7 +449,7 @@ $('form').onsubmit=e=>{
 e.preventDefault()
 let a=[...new Set($('symbols').value.trim().split(/[，、,;；\s]+/).filter(Boolean).map(k=>(/^[56]/.test(k)?'sh':'sz')+k))]
 if(!valid(a))return alert('请检查六位沪深代码，最多 20 个')
-codes=a;try{history.replaceState(null,'',location.pathname+(codes.length?'#'+codes.map(k=>k.slice(2)).join(','):''))}catch{};try{localStorage.guanlanBetaList=JSON.stringify(a)}catch{alert('本次更改仅在当前页面有效')}
+codes=a;if(!saveList())alert('本机存储不可用，请保留新链接')
 $('dlg').close();render();update()}
 $('refresh').onclick=update
 render()
