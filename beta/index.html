@@ -47,6 +47,18 @@ html:has(#detail[open]){overflow:hidden}
 #legend .info i{color:#ffcf70;font-style:normal}#legend .info b{font-weight:400;color:#8bc9ff}
 #detail #inspect{min-height:36px}
 @media(min-width:741px){#detail #inspect{min-height:20px}#legend .info{flex-basis:auto}}
+#mobileBack,#mobileReset{display:none}
+@media(max-width:740px){
+ #back,#reset{display:none}
+ .top>div{text-align:left;padding-left:4px}
+ #detail #tools{position:sticky;bottom:0;z-index:4;background:#0e1723;flex-shrink:0;gap:5px}
+ #detail #tools button{min-height:44px;min-width:44px;white-space:nowrap;padding:4px 7px}
+ #detail #mobileBack,#detail #mobileReset{display:block}
+ #detail #tools #mobileBack{background:#9ccfff;color:#092338;font-weight:600;padding:4px 15px;font-size:15px}
+ #sync{min-width:0;text-align:right;line-height:1.35}
+ #plot{min-height:270px}
+}
+@media(max-width:360px){#sync{font-size:10px}#detail #tools #mobileBack{padding:4px 9px}}
 </style>
 <header><h1><em>▥　观澜</em>　A 股看盘 <small class="badge">K 线测试</small></h1><section><small id="status"></small><button id="refresh">刷新</button><button id="edit" class="primary">管理自选</button></section></header>
 <div id="indices" class="grid"></div><div class="grid metrics" id="metrics"></div>
@@ -61,7 +73,7 @@ html:has(#detail[open]){overflow:hidden}
 <nav id="periods"><button data-p="time">分时</button><button data-p="five">五日</button><button data-p="day">日K</button><button data-p="week">周K</button><button data-p="month">月K</button><button id="adjust">前复权</button></nav>
 <div id="inspect"></div><div id="legend"></div>
 <div id="plot"><div id="canvas"></div><div id="loading"></div></div>
-<div id="tools"><button id="ma">均线</button><button id="macd">MACD</button><button id="reset">复位</button><span id="sync"></span></div>
+<div id="tools"><button id="mobileBack">‹ 返回</button><button id="mobileReset">复位</button><button id="ma">均线</button><button id="macd">MACD</button><button id="reset">复位</button><span id="sync"></span></div>
 <div class="credit">长按查看 · 双指缩放 · 拖动平移　<a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">图表由 TradingView Lightweight Charts™ 提供</a></div>
 </dialog>
 <script>
@@ -335,4 +347,4 @@ $('refresh').onclick=update
 render()
 update()
 for(let [group,ms] of Object.entries(intervals))setInterval(()=>refreshGroup(group),ms)
-</script><script src="detail.js?v=2"></script></html>
+</script><script src="detail.js?v=3"></script></html>

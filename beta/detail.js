@@ -1,8 +1,8 @@
 (()=>{
 const modal=$('detail'),host=$('canvas'),red='#ff7278',green='#3dd4a0',palette=['#ffcf70','#8bc9ff','#ed93ed','#68d9bc']
 const intraday=()=>period==='time'||period==='five'
-let selection=[],k,period='day',adjusted=true,showMA=true,showMACD=true,chart,serial=0,bars=[],lib,lastScroll=0
-try{const p=localStorage.guanlanBetaPeriod;if(['time','five','day','week','month'].includes(p))period=p}catch{}
+let selection=[],k,period='time',adjusted=true,showMA=true,showMACD=true,chart,serial=0,bars=[],lib,lastScroll=0
+
 function ensureLib(){
  if(!lib)lib=new Promise((resolve,reject)=>{
  const s=document.createElement('script');s.src='charts.js'
@@ -26,12 +26,15 @@ function parse(payload,mode,adj){
  const result=[]
  if(mode==='time'||mode==='five'){
   for(const d of payload.data.slice(0,mode==='time'?1:5).reverse()){
-   let previous=0,prior=+d.prec
+   let previous=0
+   const quote=data.q?.[k]
+   const prior=+d.prec>0?+d.prec:quote?.[5]?.startsWith(d.date)?quote[6]:0
+   if(mode==='time'&&!(prior>0))throw Error()
    for(const line of d.data){
     const [t,p,vol]=line.split(' '),time=Date.parse(date(d.date)+'T'+tm(t)+':00Z')/1000
     if(t<'0930'||t>'1500'||!(+p>0)||!isFinite(time)||result.at(-1)?.time>=time)continue
-    result.push({time,close:+p,prior:+d.prec||prior,volume:Math.max(0,+vol-previous),label:date(d.date).slice(5)+' '+tm(t)})
-    previous=+vol;prior=+p
+    result.push({time,close:+p,prior,volume:Math.max(0,+vol-previous),label:date(d.date).slice(5)+' '+tm(t)})
+    previous=+vol
    }
   }
  }else{
@@ -62,7 +65,7 @@ function inspect(b){
  const values=showMA&&!intraday()?[5,10,20,60].map((m,i)=>'<span style="color:'+palette[i]+'">MA'+m+' '+fix(b['close'+m],n)+'</span>'):[]
  if(!intraday())values.push('<span class="info">均量5 '+(b.volume5!=null?lots(b.volume5):'—')+'　10 '+(b.volume10!=null?lots(b.volume10):'—')+'</span>')
  if(showMACD&&!intraday())values.push('<span class="info">MACD '+fix(b.macd,3)+'　<i>DIF '+fix(b.dif,3)+'</i>　<b>DEA '+fix(b.dea,3)+'</b></span>')
- if(intraday())values.push('价格 · '+(period==='five'?'近 '+new Set(bars.map(b=>b.label.slice(0,5))).size+' 日':'当日')+'　下图为每分钟成交量')
+ if(intraday())values.push((period==='five'?'价格 · 近 '+new Set(bars.map(b=>b.label.slice(0,5))).size+' 日':'涨跌幅 · 昨收为 0%')+'　下图为每分钟成交量')
  $('legend').innerHTML=values.join('')
 }
 function dispose(){if(chart){chart.remove();chart=null}}
@@ -74,9 +77,11 @@ function draw(view){
  const localChart=chart=L.createChart(host,{autoSize:true,layout:{background:{color:'#0e1723'},textColor:'#97adc5',fontSize:11,panes:{separatorColor:'#304053'}},localization:{locale:'zh-CN',timeFormatter:label},grid:{vertLines:{color:'#182638'},horzLines:{color:'#213042'}},crosshair:{mode:L.CrosshairMode.Normal},rightPriceScale:{borderVisible:false},timeScale:{minBarSpacing:.08,borderVisible:false,timeVisible:intra,secondsVisible:false,rightOffset:2,tickMarkFormatter:t=>intra?(period==='time'?label(t).slice(-5):label(t).slice(0,5)):label(t).slice(modeLabel,modeLabel+5)},handleScroll:{vertTouchDrag:false}})
  const opts={lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false},line=(key,color,pane,format)=>{let l=chart.addSeries(L.LineSeries,{...opts,color,lineWidth:1,priceFormat:format},pane);l.setData(bars.map(b=>b[key]==null?{time:b.time}:{time:b.time,value:b[key]}))}
  const price={type:'price',precision:n,minMove:10**-n},vol={type:'volume'},osc={type:'price',precision:3,minMove:.001}
- const main=chart.addSeries(intra?L.AreaSeries:L.CandlestickSeries,{priceFormat:price,...(intra?{lineColor:'#78c2ff',lineWidth:2,topColor:'#3196ff42',bottomColor:'#3196ff02'}:{upColor:red,downColor:green,wickUpColor:red,wickDownColor:green,borderVisible:false})})
- main.setData(intra?bars.map(b=>({time:b.time,value:b.close})):bars)
- if(period==='time'&&bars[0].prior>0)main.createPriceLine({price:bars[0].prior,color:'#77889f',lineWidth:1,lineStyle:2,axisLabelVisible:false})
+ const percent=period==='time'
+ const ratio={type:'custom',minMove:.01,formatter:v=>(v>=.005?'+':'')+(Math.abs(v)<.005?'0.00':v.toFixed(2))+'%'}
+ const main=chart.addSeries(intra?L.AreaSeries:L.CandlestickSeries,{priceFormat:percent?ratio:price,...(intra?{lineColor:'#78c2ff',lineWidth:2,topColor:'#3196ff42',bottomColor:'#3196ff02'}:{upColor:red,downColor:green,wickUpColor:red,wickDownColor:green,borderVisible:false})})
+ main.setData(intra?bars.map(b=>({time:b.time,value:percent?100*(b.close/b.prior-1):b.close})):bars)
+ if(percent)main.createPriceLine({price:0,color:'#77889f',lineWidth:1,lineStyle:2,axisLabelVisible:true})
  if(!intra&&showMA)[5,10,20,60].forEach((m,i)=>line('close'+m,palette[i],0,price))
  const hist=(key,pane,fmt)=>chart.addSeries(L.HistogramSeries,{...opts,priceFormat:fmt},pane).setData(bars.map(b=>({time:b.time,value:b[key],color:(key==='macd'?b.macd>=0:b.close>=(b.open??b.prior))?red:green})))
  hist('volume',1,vol)
@@ -140,18 +145,18 @@ $('rows').addEventListener('click',e=>{
  const row=e.target.closest('tr[data-code]')
  if(!row||e.target.closest('.vol'))return
  selection=Array.from($('rows').rows,r=>r.dataset.code);k=row.dataset.code
- lastScroll=scrollY;modal.showModal();refresh()
+ period='time';lastScroll=scrollY;modal.showModal();refresh()
 })
 $('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1)
-$('back').onclick=()=>modal.close()
+$('mobileBack').onclick=$('back').onclick=()=>modal.close()
 modal.onclose=()=>{serial++;dispose();scrollTo(0,lastScroll)}
 $('periods').onclick=e=>{let p=e.target.dataset.p;if(!p||period===p)return
- period=p;try{localStorage.guanlanBetaPeriod=p}catch{}refresh()}
+ period=p;refresh()}
 $('adjust').onclick=()=>{adjusted=!adjusted;refresh()}
 function toggle(){controls();if(chart)draw(chart.timeScale().getVisibleLogicalRange())}
 $('ma').onclick=()=>{showMA=!showMA;toggle()}
 $('macd').onclick=()=>{showMACD=!showMACD;toggle()}
-$('reset').onclick=()=>{if(chart)draw()}
+$('mobileReset').onclick=$('reset').onclick=()=>{if(chart)draw()}
 setInterval(()=>{if(modal.open&&!document.hidden)header()},5000)
 setInterval(()=>{if(chart)refresh(true)},60000)
 document.addEventListener('visibilitychange',()=>{if(modal.open&&!document.hidden)refresh(!!chart)})
